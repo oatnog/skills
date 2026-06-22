@@ -1,0 +1,13 @@
+{
+  "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+  "name": "bitbucket-pr",
+  "version": "0.1.0",
+  "description": "Read Bitbucket Cloud PR context and review comments via the bb CLI; produce a context brief and address feedback.",
+  "author": {
+    "name": "Allan Anderson",
+    "email": "rubel@goosemoon.org"
+  },
+  "skills": [
+    "./"
+  ]
+}
