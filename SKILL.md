@@ -18,8 +18,11 @@ Confirm `bb` is installed and authenticated by making one trivial authenticated
 call from inside the repo:
 
 ```bash
-command -v bb >/dev/null || echo "bb not installed"
-bb pr list --limit 1 --json >/dev/null 2>&1 || echo "bb unavailable here (not authenticated, or not inside the Bitbucket repo checkout)"
+if ! command -v bb >/dev/null; then
+  echo "bb not installed"
+elif ! bb pr list --limit 1 --json >/dev/null 2>&1; then
+  echo "bb unavailable here (not authenticated, or not inside the Bitbucket repo checkout)"
+fi
 ```
 
 If `bb` is missing, tell the user to install it
@@ -37,12 +40,17 @@ bb pr list --json --jq ".pullRequests[] | select(.source.branch.name==\"$branch\
 ```
 
 - Exactly one id → use it.
-- Zero or multiple → ask the user which PR; do not guess.
+- Zero or multiple → do not guess. List the candidates with their titles and ask
+  the user which PR:
+
+  ```bash
+  bb pr list --json --jq ".pullRequests[] | select(.source.branch.name==\"$branch\") | {id, title, state}"
+  ```
 
 ## Step 2 — Narrow context first (cheap before expensive)
 
 ```bash
-bb pr view <id> --json        # intent, author, state, reviewers, approvals
+bb pr view <id> --json        # intent, author, state (+ reviewers/approvals if present)
 bb pr diff <id> --stat        # changed-file map + churn
 bb pr diff <id> --name-only   # bare file list
 ```
@@ -56,7 +64,10 @@ files does it touch?
 bb pr comments list <id> --json --limit 100
 ```
 
-The output is an object; comments are in `.comments[]`. Per comment:
+The output is an object: `.count` is the true total and comments are in
+`.comments[]`. `--limit 100` caps what is returned — if
+`(.comments | length) < .count`, re-fetch with a higher `--limit` so you don't
+silently miss comments. Per comment:
 - body: `.content.raw`
 - author: `.user.display_name`
 - created: `.created_on`
