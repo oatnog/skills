@@ -39,6 +39,19 @@ content, created_on, deleted, id, inline, links, parent, pending, pullrequest, t
 - Deleted comments confirmed: yes (`.deleted=true`; body is empty string `""`)
 - `from` line is `null` in all observed inline comments (all pointed at the new file's added lines only)
 
+## Gotcha: never pipe `bb … --json | jq`
+
+`bb pr comments list <id> --json | jq …` fails **deterministically** with
+`jq: parse error: Unfinished string at EOF` — bb truncates its piped stdout on
+exit (bun/Node flushes pipes asynchronously, and the process exits before the
+tail is written). Confirmed reproducible on PR 1721 (3/3 tries failed).
+
+Both of these work reliably (3/3):
+- in-process embedded jq: `bb pr comments list <id> --json --jq '.comments | length'`
+- redirect to a file, then read it: `bb pr comments list <id> --json > /tmp/c.json`
+
+File redirects flush synchronously, so they are NOT affected — only pipes are.
+
 ## `bb pr list --json` structure
 
 Wraps PRs under `.pullRequests[]` (not `.values`).

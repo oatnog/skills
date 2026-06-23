@@ -12,6 +12,11 @@ reuses bb's existing authentication and never handles credentials.
 `bb` infers the workspace/repo from the **current directory's git remote**, so
 run these commands from inside the repo checkout for the PR.
 
+**JSON filtering:** prefer bb's embedded `--jq '<expr>'` (runs in-process) or
+redirect `--json` output to a file and read that. Do NOT pipe
+`bb … --json | jq` — bb truncates piped stdout on exit (a bun/Node
+flush-on-exit bug), which produces `Unfinished string at EOF` parse errors.
+
 ## Step 0 — Preflight
 
 Confirm `bb` is installed and authenticated by making one trivial authenticated
@@ -61,7 +66,9 @@ files does it touch?
 ## Step 3 — Read comments
 
 ```bash
-bb pr comments list <id> --json --limit 100
+# Capture to a file (then read it), or filter in-process with --jq. Never `| jq`.
+bb pr comments list <id> --json --limit 100 > /tmp/pr-comments.json
+bb pr comments list <id> --json --limit 100 --jq '.count'   # e.g. check the total
 ```
 
 The output is an object: `.count` is the true total and comments are in
